@@ -1,28 +1,24 @@
 # Python MVG / AC-SfM
 
-This repository contains the standalone Python multi-view geometry and incremental AC-SfM pipeline extracted from the larger SFM project. The reconstruction is implemented with OpenCV SIFT, NumPy geometry, and SciPy bundle adjustment; it does not require OpenMVG.
+本仓库只包含可独立运行的 Python 增量 SfM 成果程序及其必需说明。重建基于 OpenCV SIFT、NumPy 几何计算和 SciPy Bundle Adjustment，不依赖 OpenMVG。
 
-## Contents
+## 内容
 
-- `scripts/python_ac_sfm.py` — main reconstruction CLI.
-- `scripts/evaluate_python_sfm.py` — Sim(3)-aligned camera pose evaluation against an OpenMVG-style `sfm_data.json`.
-- `scripts/python_known_pose_sfm.py` — structure recovery from known camera poses.
-- `scripts/python_sfm_web.py` — local web/upload wrapper around the main CLI.
-- `tests/` — 54 unit tests using synthetic data.
-- `PYTHON_MVG_REPRODUCTION.md` — full tutorial.
-- `reports/python_openmvg_progress.md` — implementation and validation notes.
-- `reports/evidence/python_*.json` — validation records referenced by the notes.
+- `scripts/python_ac_sfm.py` — 唯一重建入口。
+- `requirements-reproduction.txt` — 运行依赖。
+- `PYTHON_MVG_REPRODUCTION.md` — 使用教程与参数说明。
+- `README.md` — 本说明。
 
-## Quick start
+## 快速开始
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements-reproduction.txt
-python3 -m unittest discover -s tests -v
+python3 scripts/python_ac_sfm.py --help
 ```
 
-Run a reconstruction:
+运行一次重建：
 
 ```bash
 python3 scripts/python_ac_sfm.py \
@@ -32,8 +28,8 @@ python3 scripts/python_ac_sfm.py \
   --fixed-focal
 ```
 
-See `PYTHON_MVG_REPRODUCTION.md` for intrinsics formats, pair selection, evaluation, and troubleshooting.
+输出目录包含 `cloud.ply`、`sfm_data.json` 和 `status.json`。详细参数、内参格式、数据集示例和已知限制见 `PYTHON_MVG_REPRODUCTION.md`。
 
-## Scope
+## 范围
 
-This is the Python-only reconstruction package. The C++/OpenMVG pipelines, ETH3D/G1 RGB-D rebuilds, dataset downloads, and visualization page builder belong to the full parent project and are intentionally not included here. Section 13 of the tutorial documents those full-project parameters for reference only; its commands are not required to run this Python package.
+本仓库不包含测试、评估、已知位姿、网页、RGB-D、数据下载、C++/OpenMVG 或可视化构建程序。教程中如提到父项目的场景参数，仅作背景记录，不属于本仓库的运行依赖。
