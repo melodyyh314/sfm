@@ -1,0 +1,318 @@
+{
+  "implementation_sha256": "11c0594d48216124a1ba619505afada6c90d2b3b9bd9dca737a895fec3aff2bd",
+  "tests": "28 unit tests passed. New cases: heterogeneous relative pose/triangulation/resection/cleanup; grouped BA finite-difference Jacobian and focal recovery; fixed focal; unused group; OpenMVG calibration import/export; missing/ambiguous/invalid input rejection.",
+  "input": "All 11 sorted PNGs from data/Strecha/fountain-P11/individual. Even view IDs resized to width 768 and odd IDs to 960; height round(original_height*width/original_width), cv2.INTER_LINEAR. Intrinsic group IDs 7 and 21, initial focal=0.9*width and principal point=image center. No GT used for reconstruction.",
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 scripts/python_ac_sfm.py /tmp/python_multicamera/mixed_images /tmp/python_multicamera/mixed_final --intrinsics-json /tmp/python_multicamera/mixed_calibration.json --features 1800 --iterations 500 --seed-pairs 25",
+  "result": {
+    "registered_cameras": 11,
+    "landmarks": 2263,
+    "camera_intrinsics": {
+      "7": {
+        "focal_px": 690.2360988537599,
+        "principal_point_px": [
+          384.0,
+          256.0
+        ]
+      },
+      "21": {
+        "focal_px": 863.1055584650315,
+        "principal_point_px": [
+          480.0,
+          320.0
+        ]
+      }
+    },
+    "view_intrinsics": {
+      "0000.png": 7,
+      "0001.png": 21,
+      "0002.png": 7,
+      "0003.png": 21,
+      "0004.png": 7,
+      "0005.png": 21,
+      "0006.png": 7,
+      "0007.png": 21,
+      "0008.png": 7,
+      "0009.png": 21,
+      "0010.png": 7
+    },
+    "reprojection_rmse_px": 0.17691766041132984,
+    "tracks": {
+      "valid_components": 2305,
+      "conflicting_components": 4,
+      "observations": 6569,
+      "length_histogram": {
+        "2": 1283,
+        "3": 467,
+        "4": 235,
+        "5": 129,
+        "6": 68,
+        "7": 49,
+        "8": 24,
+        "9": 6,
+        "10": 2
+      }
+    },
+    "bundle_adjustment_result": {
+      "success": true,
+      "rounds": [
+        {
+          "optimization": {
+            "success": true,
+            "status": 2,
+            "message": "`ftol` termination condition is satisfied.",
+            "evaluations": 2,
+            "cost": 91.25681949090873,
+            "optimality": 0.02305544239088409,
+            "scale_anchor_views": [
+              0,
+              10
+            ],
+            "baseline_before": 4.803670081709443,
+            "baseline_after": 4.803670081709443
+          },
+          "cleanup": {
+            "removed_observations": 0,
+            "removed_landmarks": 0
+          }
+        }
+      ],
+      "landmarks": 2263
+    },
+    "incremental_refinements": [
+      {
+        "cameras": 5,
+        "result": {
+          "success": true,
+          "rounds": [
+            {
+              "optimization": {
+                "success": true,
+                "status": 2,
+                "message": "`ftol` termination condition is satisfied.",
+                "evaluations": 15,
+                "cost": 35.2631939319861,
+                "optimality": 0.013444845369761538,
+                "scale_anchor_views": [
+                  1,
+                  5
+                ],
+                "baseline_before": 2.133898526237193,
+                "baseline_after": 2.133898526237193
+              },
+              "cleanup": {
+                "removed_observations": 0,
+                "removed_landmarks": 0
+              }
+            }
+          ],
+          "landmarks": 1168
+        }
+      },
+      {
+        "cameras": 8,
+        "result": {
+          "success": true,
+          "rounds": [
+            {
+              "optimization": {
+                "success": true,
+                "status": 2,
+                "message": "`ftol` termination condition is satisfied.",
+                "evaluations": 6,
+                "cost": 62.556035530026826,
+                "optimality": 0.008636075311343916,
+                "scale_anchor_views": [
+                  0,
+                  7
+                ],
+                "baseline_before": 3.6248707554538893,
+                "baseline_after": 3.6248707554538875
+              },
+              "cleanup": {
+                "removed_observations": 0,
+                "removed_landmarks": 0
+              }
+            }
+          ],
+          "landmarks": 1779
+        }
+      },
+      {
+        "cameras": 11,
+        "result": {
+          "success": true,
+          "rounds": [
+            {
+              "optimization": {
+                "success": true,
+                "status": 2,
+                "message": "`ftol` termination condition is satisfied.",
+                "evaluations": 10,
+                "cost": 91.25681970681366,
+                "optimality": 0.018360283741775854,
+                "scale_anchor_views": [
+                  0,
+                  10
+                ],
+                "baseline_before": 4.80367008170944,
+                "baseline_after": 4.803670081709443
+              },
+              "cleanup": {
+                "removed_observations": 0,
+                "removed_landmarks": 0
+              }
+            }
+          ],
+          "landmarks": 2263
+        }
+      }
+    ],
+    "timings_seconds": {
+      "image_loading_seconds": 0.09671745542436838,
+      "feature_extraction_seconds": 0.6547329816967249,
+      "matching_seconds": 4.017286948859692,
+      "geometric_filter_seconds": 0.01947718858718872,
+      "ac_model_estimation_seconds": 1.8703117440454662,
+      "seed_selection_seconds": 0.01629406400024891,
+      "incremental_registration_seconds": 5.0928375399671495,
+      "bundle_adjustment_seconds": 0.3056590142659843,
+      "export_seconds": 0.10289731714874506
+    }
+  },
+  "geometry_validation": {
+    "checked_landmarks": 2263,
+    "checked_observations": 6569,
+    "max_residual_px": 3.607778585070151,
+    "minimum_triangulation_angle_deg": 2.126447607335298,
+    "recomputed_rmse_px": 0.17691766041133072
+  },
+  "camera_evaluation": {
+    "alignment": "least-squares Sim(3) on camera centers, no nonlinear refinement",
+    "computed_cameras": 11,
+    "reference_cameras": 11,
+    "evaluated_cameras": 11,
+    "matched_images": [
+      "0000.png",
+      "0001.png",
+      "0002.png",
+      "0003.png",
+      "0004.png",
+      "0005.png",
+      "0006.png",
+      "0007.png",
+      "0008.png",
+      "0009.png",
+      "0010.png"
+    ],
+    "computed_without_reference": [],
+    "reference_without_computed": [],
+    "position_error_reference_units": {
+      "mean": 0.0059706614395475,
+      "median": 0.005548479880099988,
+      "rmse": 0.006142074288806659,
+      "max": 0.009163900855921728
+    },
+    "rotation_error_deg": {
+      "mean": 0.4357087555727194,
+      "median": 0.4417951049753956,
+      "rmse": 0.43668650193284836,
+      "max": 0.48614192179590887
+    },
+    "scale": 3.0838059029227027,
+    "rotation": [
+      [
+        0.5864446807366417,
+        -0.09235183205148127,
+        -0.804707260780238
+      ],
+      [
+        -0.8099882577854141,
+        -0.06844371223142928,
+        -0.582438392025913
+      ],
+      [
+        -0.0012878996266723925,
+        0.9933713290470575,
+        -0.11494235051466138
+      ]
+    ],
+    "translation": [
+      -8.305279449627683,
+      -6.318071130551176,
+      0.15393122120803937
+    ],
+    "per_image": {
+      "0000.png": {
+        "position_error": 0.006941683771947517,
+        "rotation_error_deg": 0.48614192179590887
+      },
+      "0001.png": {
+        "position_error": 0.004615152806549187,
+        "rotation_error_deg": 0.4643331844851897
+      },
+      "0002.png": {
+        "position_error": 0.005281596417458297,
+        "rotation_error_deg": 0.4374798416846006
+      },
+      "0003.png": {
+        "position_error": 0.004213703489067939,
+        "rotation_error_deg": 0.41162946631645936
+      },
+      "0004.png": {
+        "position_error": 0.005024392795019788,
+        "rotation_error_deg": 0.40198632854911037
+      },
+      "0005.png": {
+        "position_error": 0.009163900855921728,
+        "rotation_error_deg": 0.3791897540829771
+      },
+      "0006.png": {
+        "position_error": 0.007141406594121028,
+        "rotation_error_deg": 0.4179835663568833
+      },
+      "0007.png": {
+        "position_error": 0.007246892337004457,
+        "rotation_error_deg": 0.4417951049753956
+      },
+      "0008.png": {
+        "position_error": 0.0044791230774158105,
+        "rotation_error_deg": 0.4471964294160432
+      },
+      "0009.png": {
+        "position_error": 0.005548479880099988,
+        "rotation_error_deg": 0.4472266657445669
+      },
+      "0010.png": {
+        "position_error": 0.006020943810416756,
+        "rotation_error_deg": 0.4578340478927789
+      }
+    },
+    "sources": {
+      "computed": "/tmp/python_multicamera/mixed_final/sfm_data.json",
+      "reference": "results/fountain_p11_ac/ground_truth/sfm_data.json"
+    }
+  },
+  "shared_camera_regression": {
+    "registered_cameras": 11,
+    "landmarks": 2573,
+    "validation": {
+      "checked_landmarks": 2573,
+      "checked_observations": 7723,
+      "max_residual_px": 1.6021878733975818,
+      "minimum_triangulation_angle_deg": 2.1588442385311684,
+      "recomputed_rmse_px": 0.1662050129327466
+    }
+  },
+  "native_openmvg_roundtrip": {
+    "commands": [
+      "build/openmvg/Linux-x86_64-Release/openMVG_main_ConvertSfM_DataFormat -i /tmp/python_multicamera/mixed_final/sfm_data.json -o /tmp/python_multicamera/roundtrip.bin",
+      "build/openmvg/Linux-x86_64-Release/openMVG_main_ConvertSfM_DataFormat -i /tmp/python_multicamera/roundtrip.bin -o /tmp/python_multicamera/roundtrip.json"
+    ],
+    "exit_codes": [
+      0,
+      0
+    ],
+    "checks": "Preserved counts and IDs for 11 views, 2 intrinsic groups, 11 poses and 2263 landmarks; intrinsic parameters equal."
+  },
+  "limitations": "Only pinhole (square pixels, no skew/distortion), fixed principal points; only focal parameters optimized per group. Mixed-resolution images are resized versions of one physical camera, not a distinct multi-device dataset."
+}

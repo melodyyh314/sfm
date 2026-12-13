@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+
+# Reconstruction outputs
+results/
+output/
+outputs/
+*.ply
+*.json.gz
+
+# Local data and caches
+data/
+tmp/
+.cache/

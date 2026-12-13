@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-13",
+  "change": "Batch normalized eight-point fundamental fitting and Sampson residual evaluation in groups of 32 for AC-RANSAC hypotheses.",
+  "scene": "Strecha Fountain-P11, 1800 SIFT features, 500 pipeline iterations, 25 seed candidates",
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 scripts/python_ac_sfm.py /tmp/python_sfm_tracks/all_images /tmp/python_ac_batch --features 1800 --iterations 500 --seed-pairs 25",
+  "before_scalar_filter_seconds": 11.182327072136104,
+  "batched_filter_seconds": 2.808374835178256,
+  "speedup": 3.981551,
+  "before_and_after": {
+    "filtered_pairs": "37/55",
+    "initial_pair": ["0006.png", "0007.png"],
+    "initial_pair_f_inliers": 466,
+    "initial_pair_log10_nfa": -1253.3833824489534,
+    "registered_cameras": "11/11",
+    "landmarks": 2467,
+    "reprojection_rmse_px": 0.1264148181447458
+  },
+  "unit_tests": "52 tests passed; batch eight-point fit Sampson errors agree with scalar fit to 1e-8 relative/absolute tolerance",
+  "limitations": "Timing compares one 55-pair scene in the same workspace and host; performance varies with image size, match counts, BLAS, and hardware."
+}

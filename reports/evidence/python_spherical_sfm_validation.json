@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-13",
+  "scene": "Strecha Fountain-P11 perspective images reprojected into 4096x2048 equirectangular spherical images",
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 scripts/python_ac_sfm.py /tmp/python_spherical_fountain/high_images /tmp/python_spherical_fountain/validated_reconstruction --intrinsics-json /tmp/python_spherical_fountain/high_calibration.json --features 1800 --iterations 500 --seed-pairs 25 --pair-window 10",
+  "result": {
+    "registered_cameras": "11/11",
+    "landmarks": 2463,
+    "observations": 7339,
+    "reprojection_rmse_px": 0.1276828260153501,
+    "max_residual_px": 0.8164165545115951,
+    "minimum_triangulation_angle_deg": 2.113690172598024,
+    "all_bundle_adjustments_converged": true,
+    "camera_center_rmse_reference_units": 0.005942140489733828,
+    "mean_rotation_error_deg": 0.46764811516536825,
+    "ground_truth_used_for_sfm_initialization": false,
+    "ground_truth_used_for_spherical_image_resampling": true,
+    "ground_truth_pose_evaluation": "post-reconstruction Sim(3) alignment only",
+    "initial_pair_model": "spherical_essential"
+  },
+  "independent_validation": {
+    "reprojected_all_exported_xyz_using_spherical_model": true,
+    "checked_observations": 7339,
+    "unique_view_feature_pairs": true,
+    "per_landmark_unique_views": true,
+    "positive_ray_distance": true,
+    "cleanup_error_px": 4.0,
+    "minimum_parallax_deg": 2.113690172598024
+  },
+  "native_openmvg_json_bin_json_roundtrip": {
+    "views": 11,
+    "intrinsics": 1,
+    "extrinsics": 11,
+    "structure": 2463
+  },
+  "unit_tests": "49 tests passed, including unrelated-ray rejection, spherical AC essential estimation, bearing pose recovery, full-view PnP, seam-aware reprojection, BA Jacobian finite differences, and Cereal JSON layout",
+  "limitations": "Images are perspective images artificially remapped into spherical rasters. Spherical AC-NFA uses the uniform-ray great-circle probability bound sin(epsilon)<=epsilon; feature sampling is not uniform on the sphere, so native panoramic/polar testing remains needed.",
+  "pinhole_regression": {
+    "registered_cameras": "11/11",
+    "landmarks": 2573,
+    "observations": 7723,
+    "reprojection_rmse_px": 0.1662050155015378,
+    "bundle_adjustment_converged": true
+  }
+}

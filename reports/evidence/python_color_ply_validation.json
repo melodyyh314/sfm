@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-13",
+  "change": "Write RGB colors to cloud.ply by averaging source-image colors sampled at each landmark's active feature observations.",
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 scripts/python_ac_sfm.py /tmp/python_sfm_tracks/all_images /tmp/python_color_ply --features 1800 --iterations 500 --seed-pairs 25",
+  "result": {
+    "registered_cameras": "11/11",
+    "landmarks": 2467,
+    "observations": 7429,
+    "reprojection_rmse_px": 0.1264148181,
+    "ply_vertices": 2467,
+    "ply_vertex_columns": 6,
+    "ply_rgb_properties": ["red", "green", "blue"],
+    "distinct_rgb_colors": 2270
+  },
+  "unit_tests": "51 tests passed, including BGR-to-RGB conversion, averaging across observations, and PLY color properties",
+  "limitations": "Colors are sampled at feature locations and averaged across views, so exposure changes, occlusion, and feature localization affect point colors. SfM_Data JSON structure output is unchanged."
+}
