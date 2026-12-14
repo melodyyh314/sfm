@@ -5,6 +5,7 @@
 ## 内容
 
 - `scripts/python_ac_sfm.py` — 唯一重建入口。
+- `third_party/openMVG/src/` — 固定 revision 的完整 C++ OpenMVG 源码。
 - `requirements-reproduction.txt` — 运行依赖。
 - `PYTHON_MVG_REPRODUCTION.md` — 使用教程与参数说明。
 - `README.md` — 本说明。
@@ -35,4 +36,4 @@ python3 scripts/python_ac_sfm.py \
 
 ## C++ OpenMVG
 
-需要运行 C++ 版本时，请按 [OPENMVG_REPRODUCTION.md](OPENMVG_REPRODUCTION.md) 构建固定 revision 的 OpenMVG，再运行图像目录。OpenMVG 上游源码由脚本获取，不存入此仓库；数据集、已知位姿和结果也需自行准备。
+需要运行 C++ 版本时，请按 [OPENMVG_REPRODUCTION.md](OPENMVG_REPRODUCTION.md) 构建固定 revision 的 OpenMVG，再运行图像目录。OpenMVG 源码已固定在 `third_party/openMVG/src`，数据集、已知位姿和结果需自行准备。

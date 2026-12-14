@@ -10,7 +10,7 @@
 - `scripts/run_paper_ac_scene.sh` 对单个图像目录运行 SIFT、AC 几何过滤及增量 SfM。
 - `scripts/run_openmvg_pipeline.sh` 运行未叠加 AC-SfM 方法改动的标准 OpenMVG 增量流程。
 - `scripts/fixed_filter/` 保存固定阈值滤波器的 C++ 头文件；`scripts/manifests/paper_ac_method_overlay.patch` 记录 AC 方法覆盖差异。
-- `OPENMVG_LICENSE` 为 OpenMVG 上游许可证。上游源码由安装脚本从官方仓库按 revision 获取，不复制进本仓库。
+- `third_party/openMVG/src/` 为固定 revision 的完整 OpenMVG C++ 源码；`OPENMVG_LICENSE` 为上游许可证。`scripts/setup_openmvg.sh` 也可从官方仓库重新获取该 revision。
 
 ## 环境和构建
 

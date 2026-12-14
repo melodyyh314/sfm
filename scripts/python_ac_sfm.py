@@ -161,16 +161,24 @@ def homography_error(H,p1,p2):
     return np.sqrt((np.sum((q2-p2)**2,axis=1)+np.sum((q1-p1)**2,axis=1))/2)
 
 
-def best_nfa_threshold(sorted_errors, min_support, iterations, area, error_power, area_factor):
+def nfa_log_combinations(n, min_support):
+    """Precompute the support-count term shared by RANSAC hypotheses."""
+    k=np.arange(min_support+1,n+1,dtype=float)
+    return (gammaln(n+1)-gammaln(k+1)-gammaln(n-k+1)
+            +gammaln(k+1)-gammaln(min_support+1)
+            -gammaln(k-min_support+1))/np.log(10.)
+
+
+def best_nfa_threshold(sorted_errors, min_support, iterations, area, error_power, area_factor,
+                       log_combinations=None):
     """Evaluate all support thresholds in one vectorized NFA calculation."""
     n=len(sorted_errors)
     k=np.arange(min_support+1,n+1,dtype=float)
     eps=np.maximum(sorted_errors[min_support:n],1e-12)
     log_alpha0=np.log10(area_factor/max(area,1.))
     log_alpha=log_alpha0+error_power*np.log10(eps)
-    log_combinations=(gammaln(n+1)-gammaln(k+1)-gammaln(n-k+1)
-                      +gammaln(k+1)-gammaln(min_support+1)
-                      -gammaln(k-min_support+1))/np.log(10.)
+    if log_combinations is None:
+        log_combinations=nfa_log_combinations(n,min_support)
     log_tests=np.log10(max(iterations*(n-min_support),1))
     scores=log_tests+(k-min_support)*log_alpha+log_combinations
     index=int(np.argmin(scores))
@@ -181,13 +189,14 @@ def ac_homography(p1,p2,iterations=1200):
     n=len(p1)
     if n<=4: return None,np.zeros(n,bool),float('inf')
     rng=np.random.default_rng(8128+n); area=max(np.ptp(p1[:,0])*np.ptp(p1[:,1]),1.)
+    log_combinations=nfa_log_combinations(n,4)
     best=(float('inf'),None,None)
     for _ in range(iterations):
         idx=rng.choice(n,4,replace=False)
         try: H=fit_homography(p1[idx],p2[idx])
         except np.linalg.LinAlgError: continue
         d=np.sort(homography_error(H,p1,p2))
-        score,eps=best_nfa_threshold(d,4,iterations,area,2.,np.pi)
+        score,eps=best_nfa_threshold(d,4,iterations,area,2.,np.pi,log_combinations)
         if score<best[0]: best=(score,H,eps)
     if best[1] is None or best[0]>=0: return None,np.zeros(n,bool),float('inf')
     try:
@@ -207,6 +216,7 @@ def ac_fundamental(p1, p2, iterations=2500):
     best = (float('inf'), None, None)
     area = max(np.ptp(p1[:,0])*np.ptp(p1[:,1]), np.ptp(p2[:,0])*np.ptp(p2[:,1]), 1.)
     diagonal=max(float(np.linalg.norm(np.ptp(p1,axis=0))),float(np.linalg.norm(np.ptp(p2,axis=0))),1.)
+    log_combinations=nfa_log_combinations(n,8)
     batch_size=32
     for start in range(0,iterations,batch_size):
         count=min(batch_size,iterations-start)
@@ -229,7 +239,7 @@ def ac_fundamental(p1, p2, iterations=2500):
             # NFA: number of tests times binomial support probability.
             # Epipolar residuals are point-to-line errors; their probability is
             # proportional to threshold times image diagonal / image area.
-            log_nfa,eps=best_nfa_threshold(d,8,iterations,area,1.,2.*diagonal)
+            log_nfa,eps=best_nfa_threshold(d,8,iterations,area,1.,2.*diagonal,log_combinations)
             if log_nfa<best[0]: best=(log_nfa,F,eps)
     if best[1] is None or best[0]>=0: return None, np.zeros(n, bool), float('inf')
     try:
@@ -248,13 +258,14 @@ def ac_spherical_essential(b1,b2,image_shape,iterations=2500,second_shape=None):
     second_shape=image_shape if second_shape is None else second_shape
     scale=(max(image_shape)+max(second_shape))/(4*np.pi)
     area=float(np.sqrt(np.prod(image_shape)*np.prod(second_shape)))
+    log_combinations=nfa_log_combinations(n,8)
     for _ in range(iterations):
         idx=rng.choice(n,8,replace=False)
         try:E=fit_bearing_essential(b1[idx],b2[idx])
         except np.linalg.LinAlgError:continue
         errors=np.sort(bearing_epipolar_angle(E,b1,b2)*scale)
         # For uniform sphere rays P(distance to a great circle <= a)=sin(a)<=a.
-        score,threshold=best_nfa_threshold(errors,8,iterations,area,1.,area/scale)
+        score,threshold=best_nfa_threshold(errors,8,iterations,area,1.,area/scale,log_combinations)
         if score<best[0]:best=(score,E,threshold)
     if best[1] is None or best[0]>=0:return None,np.zeros(n,bool),float('inf')
     mask=bearing_epipolar_angle(best[1],b1,b2)*scale<=best[2]
@@ -271,7 +282,7 @@ def ac_spherical_essential(b1,b2,image_shape,iterations=2500,second_shape=None):
         E=skew(direction)@Rotation.from_rotvec(fit.x[:3]).as_matrix()
         errors=bearing_epipolar_angle(E,b1,b2)*scale
     except np.linalg.LinAlgError:return best[1],mask,best[0]
-    score,threshold=best_nfa_threshold(np.sort(errors),8,iterations,area,1.,area/scale)
+    score,threshold=best_nfa_threshold(np.sort(errors),8,iterations,area,1.,area/scale,log_combinations)
     if score<best[0]:return E,errors<=max(threshold,1e-3),score
     return best[1],mask,best[0]
 
@@ -424,6 +435,7 @@ def spherical_resection(xyz,pixels,K,image_shape,iterations=2500):
     if n<=6 or not np.isfinite(xyz).all() or not np.isfinite(pixels).all():return failure
     bearings=bearing_from_pixels(K,pixels);scale=max(image_shape)/(2*np.pi);area=float(np.prod(image_shape))
     rng=np.random.default_rng(2027+n);best=(float('inf'),None,None)
+    log_combinations=nfa_log_combinations(n,6)
     def errors(pose):
         R,t=pose;q=xyz@R.T+t;norm=np.linalg.norm(q,axis=1)
         cosine=np.sum(q/np.maximum(norm[:,None],1e-12)*bearings,axis=1)
@@ -433,7 +445,7 @@ def spherical_resection(xyz,pixels,K,image_shape,iterations=2500):
         if np.linalg.matrix_rank(xyz[sample]-xyz[sample].mean(axis=0),tol=1e-7)<3:continue
         try:pose=fit_spherical_pose_dlt(xyz[sample],bearings[sample]);d=np.sort(errors(pose))
         except np.linalg.LinAlgError:continue
-        score,threshold=best_nfa_threshold(d,6,iterations,area,2.,np.pi);threshold=max(threshold,1e-3)
+        score,threshold=best_nfa_threshold(d,6,iterations,area,2.,np.pi,log_combinations);threshold=max(threshold,1e-3)
         if score<best[0]:best=(score,pose,threshold)
     if best[1] is None or best[0]>=0:return failure
     pose=best[1];mask=errors(pose)<=best[2]
@@ -446,7 +458,7 @@ def spherical_resection(xyz,pixels,K,image_shape,iterations=2500):
             return (np.cross(q,bearings[mask])*scale).ravel()
         fit=least_squares(residual,x0,loss='soft_l1',f_scale=1.,max_nfev=100)
         candidate=(Rotation.from_rotvec(fit.x[:3]).as_matrix(),fit.x[3:]);d=errors(candidate)
-        score,threshold=best_nfa_threshold(np.sort(d),6,iterations,area,2.,np.pi);threshold=max(threshold,1e-3)
+        score,threshold=best_nfa_threshold(np.sort(d),6,iterations,area,2.,np.pi,log_combinations);threshold=max(threshold,1e-3)
         if score>=best[0]:break
         best=(score,candidate,threshold);pose=candidate;mask=d<=threshold
         if mask.sum()<=6:break
@@ -475,6 +487,7 @@ def ac_resection(xyz, pixels, K, image_shape, iterations=2500):
         return failure
     area = float(image_shape[0]) * float(image_shape[1])
     rng = np.random.default_rng(2012 + n)
+    log_combinations=nfa_log_combinations(n,6)
     best_score, best_pose, best_threshold = float('inf'), None, None
     solve_K=np.asarray(K);solve_distortion=opencv_distortion(K);solve_pixels=pixels
     if getattr(K,'model',None)=='fisheye':
@@ -483,7 +496,7 @@ def ac_resection(xyz, pixels, K, image_shape, iterations=2500):
 
     def score_pose(pose):
         errors = resection_errors(K, pose, xyz, pixels)
-        score, threshold = best_nfa_threshold(np.sort(errors), 6, iterations, area, 2., np.pi)
+        score, threshold = best_nfa_threshold(np.sort(errors), 6, iterations, area, 2., np.pi,log_combinations)
         return score, threshold, errors
 
     for _ in range(iterations):
