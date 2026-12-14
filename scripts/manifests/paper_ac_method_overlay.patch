@@ -1,0 +1,169 @@
+--- openMVG/matching_image_collection/F_ACRobust.hpp
++++ paper_ac/openMVG/matching_image_collection/F_ACRobust.hpp
+@@ -88,7 +88,7 @@
+     const std::pair<double,double> ACRansacOut =
+       ACRANSAC(kernel, vec_inliers, m_stIteration, &m_F, upper_bound_precision);
+
+-    if (vec_inliers.size() > KernelType::MINIMUM_SAMPLES *2.5)
++    if (vec_inliers.size() >= KernelType::MINIMUM_SAMPLES *2.0)
+     {
+       m_dPrecision_robust = ACRansacOut.first;
+       // update geometric_inliers
+--- openMVG/matching_image_collection/H_ACRobust.hpp
++++ paper_ac/openMVG/matching_image_collection/H_ACRobust.hpp
+@@ -94,7 +94,7 @@
+     const std::pair<double,double> ACRansacOut =
+       ACRANSAC(kernel, vec_inliers, m_stIteration, &m_H, upper_bound_precision);
+
+-    if (vec_inliers.size() > KernelType::MINIMUM_SAMPLES *2.5)
++    if (vec_inliers.size() >= KernelType::MINIMUM_SAMPLES *2.0)
+     {
+       m_dPrecision_robust = ACRansacOut.first;
+       // update geometric_inliers
+--- software/SfM/main_GeometricFilter.cpp
++++ paper_ac/software/SfM/main_GeometricFilter.cpp
+@@ -290,7 +290,7 @@
+       {
+         const bool bGeometric_only_guided_matching = true;
+         filter_ptr->Robust_model_estimation(
+-            GeometricFilter_HMatrix_AC( 4.0, imax_iteration ),
++            GeometricFilter_HMatrix_AC( std::numeric_limits<double>::infinity(), imax_iteration ),
+             map_PutativeMatches,
+             bGuided_matching,
+             bGeometric_only_guided_matching ? -1.0 : d_distance_ratio,
+@@ -301,7 +301,7 @@
+       case FUNDAMENTAL_MATRIX:
+       {
+         filter_ptr->Robust_model_estimation(
+-            GeometricFilter_FMatrix_AC( 4.0, imax_iteration ),
++            GeometricFilter_FMatrix_AC( std::numeric_limits<double>::infinity(), imax_iteration ),
+             map_PutativeMatches,
+             bGuided_matching,
+             d_distance_ratio,
+--- openMVG/sfm/pipelines/sequential/sequential_SfM.cpp
++++ paper_ac/openMVG/sfm/pipelines/sequential/sequential_SfM.cpp
+@@ -28,6 +28,8 @@
+
+ #include <ceres/types.h>
+ #include <functional>
++#include <cstdlib>
++#include "openMVG/matching/indMatch_utils.hpp"
+ #include <iostream>
+ #include <utility>
+
+@@ -338,6 +340,9 @@
+   }
+
+   std::vector<std::pair<double, Pair>> scoring_per_pair;
++  matching::PairWiseMatches homographies;
++  if (const char* h_path = std::getenv("ACSFM_H_MATCHES"))
++    matching::Load(homographies, h_path);
+
+   // Compute the relative pose & the 'baseline score'
+   system::LoggerProgress my_progress_bar( matches_provider_->pairWise_matches_.size(),
+@@ -393,7 +398,7 @@
+
+           // Robust estimation of the relative pose
+           RelativePose_Info relativePose_info;
+-          relativePose_info.initial_residual_tolerance = Square(4.0);
++          relativePose_info.initial_residual_tolerance = std::numeric_limits<double>::infinity();
+
+           if (robustRelativePose(
+                 cam_I, cam_J,
+@@ -431,7 +436,12 @@
+   #ifdef OPENMVG_USE_OPENMP
+               #pragma omp critical
+   #endif
+-              scoring_per_pair.emplace_back(scoring_angle, current_pair);
++              {
++              const auto h = homographies.find(current_pair);
++              const double h_support = h == homographies.end() ? 0.0 : h->second.size();
++              const double nonplanar = 1.0 - h_support / std::max(1.0, double(match_pair.second.size()));
++              scoring_per_pair.emplace_back(scoring_angle * std::max(0.0, nonplanar), current_pair);
++              }
+             }
+           }
+         }
+@@ -538,7 +548,7 @@
+   OPENMVG_LOG_INFO << "Relative pose a-contrario upper_bound residual is: "
+     << relativePose_info.found_residual_precision;
+   // Bound min precision at 1 pix.
+-  relativePose_info.found_residual_precision = std::max(relativePose_info.found_residual_precision, 1.0);
++  // ACCV2012: preserve the AC threshold without a 1px floor.
+
+   const bool bRefine_using_BA = true;
+   if (bRefine_using_BA)
+@@ -1136,8 +1146,8 @@
+                     //  - Check angle (small angle leads to imprecise triangulation)
+                     angle > 2.0 &&
+                     //  - Check residual values (must be inferior to the found view's AContrario threshold)
+-                    residual_I.norm() < std::max(4.0, map_ACThreshold_.at(I)) &&
+-                    residual_J.norm() < std::max(4.0, map_ACThreshold_.at(J))
++                    residual_I.norm() < map_ACThreshold_.at(I) &&
++                    residual_J.norm() < map_ACThreshold_.at(J)
+                     // Cheirality as been tested already in Triangulate2View
+                    )
+                 {
+@@ -1174,7 +1184,7 @@
+
+           const Vec2 residual = cam_J->residual(pose_J(landmark.X), xJ);
+           if (CheiralityTest((*cam_J)(xJ_ud), pose_J, landmark.X)
+-              && residual.norm() < std::max(4.0, map_ACThreshold_.at(J))
++              && residual.norm() < map_ACThreshold_.at(J)
+              )
+           {
+             landmark.obs[J] = Observation(xJ, allViews_of_track.at(J));
+@@ -1225,7 +1235,21 @@
+  */
+ bool SequentialSfMReconstructionEngine::badTrackRejector(double dPrecision, size_t count)
+ {
+-  const size_t nbOutliers_residualErr = RemoveOutliers_PixelResidualError(sfm_data_, dPrecision, 2);
++  size_t nbOutliers_residualErr = 0;
++  for (auto track = sfm_data_.structure.begin(); track != sfm_data_.structure.end();) {
++    auto& landmark = track->second;
++    for (auto obs = landmark.obs.begin(); obs != landmark.obs.end();) {
++      const auto* view = sfm_data_.views.at(obs->first).get();
++      const auto* intrinsic = sfm_data_.intrinsics.at(view->id_intrinsic).get();
++      const auto& pose = sfm_data_.poses.at(view->id_pose);
++      const double threshold = map_ACThreshold_.at(obs->first);
++      if (intrinsic->residual(pose(landmark.X), obs->second.x).norm() > threshold) {
++        obs = landmark.obs.erase(obs); ++nbOutliers_residualErr;
++      } else { ++obs; }
++    }
++    if (landmark.obs.size() < 2) track = sfm_data_.structure.erase(track);
++    else ++track;
++  }
+   const size_t nbOutliers_angleErr = RemoveOutliers_AngleError(sfm_data_, 2.0);
+
+   return (nbOutliers_residualErr + nbOutliers_angleErr) > count;
+--- openMVG/sfm/pipelines/localization/SfM_Localizer.cpp
++++ paper_ac/openMVG/sfm/pipelines/localization/SfM_Localizer.cpp
+@@ -320,7 +320,7 @@
+     }
+
+     // Test if the mode support some points (more than those required for estimation)
+-    const bool bResection = (resection_data.vec_inliers.size() > 2.5 * MINIMUM_SAMPLES);
++    const bool bResection = (resection_data.vec_inliers.size() >= 2.0 * MINIMUM_SAMPLES);
+
+     if (bResection)
+     {
+--- openMVG/sfm/pipelines/sfm_robust_model_estimation.cpp
++++ paper_ac/openMVG/sfm/pipelines/sfm_robust_model_estimation.cpp
+@@ -68,7 +68,7 @@
+     relativePose_info.found_residual_precision = ac_ransac_output.first;
+
+     if (relativePose_info.vec_inliers.size() <
+-        2.5 * KernelType::Solver::MINIMUM_SAMPLES )
++        2.0 * KernelType::Solver::MINIMUM_SAMPLES )
+     {
+       return false; // no sufficient coverage (the model does not support enough samples)
+     }
+@@ -99,7 +99,7 @@
+     relativePose_info.found_residual_precision = R2D(threshold); // Degree
+
+     if (relativePose_info.vec_inliers.size() <
+-        2.5 * KernelType::Solver::MINIMUM_SAMPLES )
++        2.0 * KernelType::Solver::MINIMUM_SAMPLES )
+     {
+       return false; // no sufficient coverage (the model does not support enough samples)
+     }

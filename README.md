@@ -1,6 +1,6 @@
-# Python MVG / AC-SfM
+# Python MVG / C++ OpenMVG / AC-SfM
 
-本仓库只包含可独立运行的 Python 增量 SfM 成果程序及其必需说明。重建基于 OpenCV SIFT、NumPy 几何计算和 SciPy Bundle Adjustment，不依赖 OpenMVG。
+本仓库包含独立 Python 增量 SfM 程序，以及基于固定版本 C++ OpenMVG 的标准与 AC-SfM 复现流程。Python 管线基于 OpenCV SIFT、NumPy 几何计算和 SciPy Bundle Adjustment，不依赖 OpenMVG。
 
 ## 内容
 
@@ -8,6 +8,9 @@
 - `requirements-reproduction.txt` — 运行依赖。
 - `PYTHON_MVG_REPRODUCTION.md` — 使用教程与参数说明。
 - `README.md` — 本说明。
+- `OPENMVG_REPRODUCTION.md` — C++ OpenMVG 构建、AC-SfM 覆盖层和运行说明。
+- `scripts/setup_openmvg.sh`、`scripts/build_paper_ac.py` — 获取固定版本 OpenMVG 并构建 C++ 程序。
+- `scripts/run_paper_ac_scene.sh` — 使用 C++ AC-SfM 复现单场景。
 
 ## 快速开始
 
@@ -30,6 +33,6 @@ python3 scripts/python_ac_sfm.py \
 
 输出目录包含 `cloud.ply`、`sfm_data.json` 和 `status.json`。详细参数、内参格式、数据集示例和已知限制见 `PYTHON_MVG_REPRODUCTION.md`。
 
-## 范围
+## C++ OpenMVG
 
-本仓库不包含测试、评估、已知位姿、网页、RGB-D、数据下载、C++/OpenMVG 或可视化构建程序。教程中如提到父项目的场景参数，仅作背景记录，不属于本仓库的运行依赖。
+需要运行 C++ 版本时，请按 [OPENMVG_REPRODUCTION.md](OPENMVG_REPRODUCTION.md) 构建固定 revision 的 OpenMVG，再运行图像目录。OpenMVG 上游源码由脚本获取，不存入此仓库；数据集、已知位姿和结果也需自行准备。
